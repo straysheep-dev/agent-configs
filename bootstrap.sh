@@ -14,6 +14,8 @@
 # - 2026.08.29: Pin python toolchain via uv, exit non-zero on failure
 # - 2026.09.12: Add the Ubuntu 24.04+ AppArmor/bwrap userns fix
 # - 2026.09.13: Load bwrap profile via apparmor_parser -r
+# - 2026.10.25: Disable Ubuntu's packaged bwrap-userns-restrict profile so it
+#               stops replacing ours at boot.
 
 set -euo pipefail
 
@@ -123,6 +125,16 @@ profile bwrap /usr/bin/bwrap flags=(unconfined) {
   include if exists <local/bwrap>
 }
 EOF
+
+    # This ensures our custom bwrap profile gets loaded, not the default one.
+    local packaged="/etc/apparmor.d/bwrap-userns-restrict"
+    if [[ -f "${packaged}" ]]; then
+        sudo mkdir -p /etc/apparmor.d/disable
+        sudo ln -sfn "${packaged}" /etc/apparmor.d/disable/
+        # apparmor_parser errors if the profile isn't currently loaded; that's fine here.
+        sudo apparmor_parser -R "${packaged}" || true
+    fi
+
     sudo apparmor_parser -r "${BWRAP_PROFILE}"
     printf "[*] Installed %s, loaded into the kernel via apparmor_parser (bwrap can now create user namespaces)\n" "${BWRAP_PROFILE}"
 }
