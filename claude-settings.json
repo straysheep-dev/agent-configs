@@ -5,28 +5,28 @@
   "effortLevel": "high",
   "cleanupPeriodDays": 7,
 
-  "disableRemoteControl": false,
-
   "allowManagedPermissionRulesOnly": true,
   "allowManagedHooksOnly": true,
   "allowManagedMcpServersOnly": true,
   "allowAllClaudeAiMcps": false,
-  "strictKnownMarketplaces": [],
+  "strictKnownMarketplaces": [
+    { "source": "github", "repo": "anthropics/claude-plugins-official" }
+  ],
   "disableCommandPluginSources": true,
   "disableSideloadFlags": true,
-  "strictPluginOnlyCustomization": [
-    "agents",
-    "hooks",
-    "mcp",
-    "skills"
-  ],
+  "strictPluginOnlyCustomization": {
+    "agents": true,
+    "hooks": true,
+    "mcp": true,
+    "skills": true
+  },
 
   "enableAllProjectMcpServers": false,
   "enabledMcpjsonServers": [],
   "allowedMcpServers": [],
   "disableSkillShellExecution": true,
   "disableBundledSkills": false,
-  "crossSessionInbound": "accept",
+  "crossSessionInbound": "reject",
   "isolatePeerMachines": true,
   "respectGitignore": true,
   "allowedHttpHookUrls": [],
@@ -103,14 +103,14 @@
         "//**/.env*",
 
         "//**/.git/**",
-        "//**/.github/workflows/**)",
-        "//**/.gitlab-ci.yml)",
+        "//**/.github/workflows/**",
+        "//**/.gitlab-ci.yml",
         "//**/.gitconfig",
-        "//**/.claude/**)",
+        "//**/.claude/**",
         "//**/.claude.json",
-        "//**/.mcp.json)",
-        "//**/ansible.cfg)",
-        "//**/.ansible-lint)",
+        "//**/.mcp.json",
+        "//**/ansible.cfg",
+        "//**/.ansible-lint",
 
         "//**/.profile",
         "//**/.bashrc",
@@ -151,12 +151,12 @@
       "Read(//**/.ansible/**)",
       "Read(//**/.env*)",
 
-      "Write(.git/**)",
-      "Edit(.git/**)",
-      "Write(.github/workflows/**)",
-      "Edit(.github/workflows/**)",
-      "Write(.gitlab-ci.yml)",
-      "Edit(.gitlab-ci.yml)",
+      "Write(**/.git/**)",
+      "Edit(**/.git/**)",
+      "Write(**/.github/workflows/**)",
+      "Edit(**/.github/workflows/**)",
+      "Write(**/.gitlab-ci.yml)",
+      "Edit(**/.gitlab-ci.yml)",
       "Write(//**/.claude/**)",
       "Edit(//**/.claude/**)",
       "Write(**/.mcp.json)",
