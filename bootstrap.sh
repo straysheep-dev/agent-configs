@@ -2,6 +2,7 @@
 
 # SPDX-License-Identifier: MIT
 # Assisted-by: Claude:claude-sonnet-5
+# Assisted-by: Claude:claude-sonnet-5-5
 
 # Bootstraps harness-agnostic policy files + Claude Code's runtime config onto a
 # fresh VM. Run from ~/src/agent-configs. Needs sudo for the AppArmor bwrap fix,
