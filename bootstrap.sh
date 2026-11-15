@@ -16,6 +16,8 @@
 # - 2026.09.13: Load bwrap profile via apparmor_parser -r
 # - 2026.10.25: Disable Ubuntu's packaged bwrap-userns-restrict profile so it
 #               stops replacing ours at boot.
+# - 2026.11.15: Install Claude Code from the signed Anthropic apt/dnf repo,
+#               fingerprint-checked.
 
 set -euo pipefail
 
@@ -159,8 +161,93 @@ install_claude_settings() {
         "${MANAGED_PATH}"
 }
 
-# TODO: a function to install the Anthropic apt / dnf package repo and key and install Claude Code.
+# Source: https://code.claude.com/docs/en/setup (apt / dnf sections)
+readonly CLAUDE_KEY_URL="https://downloads.claude.ai/keys/claude-code.asc"
+readonly CLAUDE_APT_URL="https://downloads.claude.ai/claude-code/apt/stable"
+readonly CLAUDE_RPM_URL="https://downloads.claude.ai/claude-code/rpm/stable"
+# Expected primary-key fingerprint. OPERATOR: confirm out-of-band before first use;
+# this value was taken from the docs page itself, which is the same origin as the key.
+readonly CLAUDE_KEY_FPR="31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
+readonly CLAUDE_APT_KEYRING="/etc/apt/keyrings/claude-code.asc"
+readonly CLAUDE_APT_LIST="/etc/apt/sources.list.d/claude-code.list"
+readonly CLAUDE_RPM_KEYRING="/etc/pki/rpm-gpg/RPM-GPG-KEY-claude-code"
+readonly CLAUDE_RPM_REPO="/etc/yum.repos.d/claude-code.repo"
 
+install_claude_code() {
+    local pm
+    if command -v apt-get >/dev/null 2>&1; then
+        pm="apt"
+    elif command -v dnf >/dev/null 2>&1; then
+        pm="dnf"
+    else
+        printf "[!] neither apt-get nor dnf found, skipping Claude Code install\n" >&2
+        failed=1
+        return
+    fi
+
+    if command -v claude >/dev/null 2>&1; then
+        printf "[*] claude already on PATH, skipping package install\n"
+        return
+    fi
+
+    if [[ "${pm}" == "apt" ]]; then
+        sudo apt-get update -y
+        sudo apt-get install -y curl gnupg
+    else
+        sudo dnf install -y curl gnupg2
+    fi
+
+    # Fetch the key to a temp file, verify it BEFORE it goes anywhere trusted.
+    local tmp key fprs
+    tmp="$(mktemp -d)"
+    key="${tmp}/claude-code.asc"
+    if ! curl -fsSL -o "${key}" "${CLAUDE_KEY_URL}"; then
+        printf "[!] failed to download %s\n" "${CLAUDE_KEY_URL}" >&2
+        rm -rf "${tmp}"
+        failed=1
+        return
+    fi
+
+    # Inspect without touching any keyring. The docs state exactly one fingerprint
+    # should be present, so require the set of fpr records to equal the expected one.
+    fprs="$(gpg --no-keyring --with-colons --with-fingerprint --show-keys "${key}" \
+        | awk -F: '$1 == "fpr" {print $10}')"
+    if [[ "${fprs}" != "${CLAUDE_KEY_FPR}" ]]; then
+        printf "[!] Claude Code signing key FINGERPRINT MISMATCH (expected %s, got: %s) -- not installing\n" \
+            "${CLAUDE_KEY_FPR}" "${fprs:-none}" >&2
+        rm -rf "${tmp}"
+        failed=1
+        return
+    fi
+    printf "[*] Claude Code signing key verified (%s)\n" "${CLAUDE_KEY_FPR}"
+
+    if [[ "${pm}" == "apt" ]]; then
+        sudo install -d -m 0755 /etc/apt/keyrings
+        sudo install -m 0644 "${key}" "${CLAUDE_APT_KEYRING}"
+        printf "deb [signed-by=%s] %s stable main\n" "${CLAUDE_APT_KEYRING}" "${CLAUDE_APT_URL}" \
+            | sudo tee "${CLAUDE_APT_LIST}" >/dev/null
+        sudo apt-get update -y
+        sudo apt-get install -y claude-code
+    else
+        # Point gpgkey= at the locally verified copy so dnf never re-fetches
+        # (and never prompts about) an unverified remote key.
+        sudo install -m 0644 "${key}" "${CLAUDE_RPM_KEYRING}"
+        sudo tee "${CLAUDE_RPM_REPO}" >/dev/null <<EOF
+[claude-code]
+name=Claude Code
+baseurl=${CLAUDE_RPM_URL}
+enabled=1
+gpgcheck=1
+gpgkey=file://${CLAUDE_RPM_KEYRING}
+EOF
+        sudo dnf install -y claude-code
+    fi
+
+    rm -rf "${tmp}"
+    printf "[*] Installed claude-code via %s (stable channel; updates come via normal system upgrades)\n" "${pm}"
+}
+
+install_claude_code
 allow_bwrap_userns
 install_claude_settings
 
