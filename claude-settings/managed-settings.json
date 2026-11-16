@@ -171,8 +171,6 @@
       "WebSearch",
       "WebFetch(domain:docs.claude.com)",
       "WebFetch(domain:code.claude.com)",
-      "WebFetch(domain:docs.ansible.com)",
-      "WebFetch(domain:developer.hashicorp.com)",
 
       "Bash(git status:*)",
       "Bash(git diff:*)",

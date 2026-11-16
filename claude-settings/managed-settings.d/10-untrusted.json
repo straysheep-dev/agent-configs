@@ -1,0 +1,107 @@
+{
+  "allowManagedPermissionRulesOnly": true,
+
+  "env": {
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": "/etc/claude-code/pinned/gitconfig",
+    "GIT_ALLOW_PROTOCOL": "https",
+    "PATH": "/usr/local/bin:/usr/bin:/bin"
+  },
+
+  "sandbox": {
+    "autoAllowBashIfSandboxed": false,
+    "filesystem": {
+      "denyWrite": [
+        "//**/.git/**",
+        "//**/.gitattributes",
+        "//**/.gitmodules",
+        "//**/.vscode/**"
+      ]
+    }
+  },
+
+  "permissions": {
+    "deny": [
+      "Bash(bash:*)",
+      "Bash(sh:*)",
+      "Bash(zsh:*)",
+      "Bash(dash:*)",
+      "Bash(eval:*)",
+      "Bash(exec:*)",
+      "Bash(source:*)",
+      "Bash(xargs:*)",
+      "Bash(nohup:*)",
+      "Bash(setsid:*)",
+      "Bash(strace:*)",
+      "Bash(ltrace:*)",
+
+      "Bash(pip:*)",
+      "Bash(pip3:*)",
+      "Bash(pipx:*)",
+      "Bash(uv:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(yarn:*)",
+      "Bash(pnpm:*)",
+      "Bash(cargo:*)",
+      "Bash(go:*)",
+      "Bash(gem:*)",
+      "Bash(bundle:*)",
+      "Bash(composer:*)",
+      "Bash(make:*)",
+      "Bash(cmake:*)",
+      "Bash(apt:*)",
+      "Bash(apt-get:*)",
+      "Bash(dpkg:*)",
+      "Bash(snap:*)",
+      "Bash(flatpak:*)",
+
+      "Bash(telnet:*)",
+      "Bash(ftp:*)",
+      "Bash(sftp:*)",
+      "Bash(nmap:*)",
+      "Bash(nc:*)",
+      "Bash(netcat:*)",
+      "Bash(dig:*)",
+      "Bash(nslookup:*)",
+      "Bash(host:*)",
+      "Bash(ping:*)",
+      "Bash(traceroute:*)",
+
+      "Bash(chmod:*)",
+      "Bash(chown:*)",
+      "Bash(setcap:*)",
+      "Bash(mount:*)",
+      "Bash(docker:*)",
+      "Bash(podman:*)",
+
+      "Edit(**/.gitattributes)",
+      "Edit(**/.gitmodules)",
+      "Edit(**/.vscode/**)"
+    ],
+    "allow": [
+      "Bash(titus:*)",
+      "Bash(floss:*)",
+      "Bash(yr:*)",
+      "Bash(file:*)",
+      "Bash(strings:*)",
+      "Bash(sha256sum:*)",
+      "Bash(xxd:*)",
+      "Bash(wc:*)"
+    ],
+    "ask": [
+      "Bash(gdb:*)",
+      "Bash(capa:*)",
+      "Bash(cutter:*)",
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(node:*)",
+      "Bash(perl:*)",
+      "Bash(ruby:*)",
+      "Bash(php:*)",
+      "Bash(unzip:*)",
+      "Bash(tar:*)",
+      "Bash(7z:*)"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "allowManagedPermissionRulesOnly": false,
+
+  "sandbox": {
+    "autoAllowBashIfSandboxed": true,
+    "excludedCommands": [
+      "molecule *",
+      "*/.venv/*/bin/molecule *",
+      "source */.venv/*/bin/activate",
+      ". */.venv/*/bin/activate",
+      "packer *",
+      "docker *"
+    ],
+    "network": {
+      "allowAllUnixSockets": true
+    },
+    "filesystem": {
+      "allowWrite": ["~/.ansible", "~/.cache"]
+    }
+  },
+
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.ansible.com)",
+      "WebFetch(domain:developer.hashicorp.com)",
+      "Bash(ansible-lint:*)",
+      "Bash(ansible-playbook:*)",
+      "Bash(ansible-inventory:*)",
+      "Bash(yamllint:*)",
+      "Bash(shellcheck:*)",
+      "Bash(packer:*)",
+      "Bash(molecule:*)",
+      "Bash(*/.venv/*/bin/molecule:*)",
+      "Bash(source */.venv/*/bin/activate)",
+      "Bash(. */.venv/*/bin/activate)",
+      "Bash(docker build:*)",
+      "Bash(docker images:*)",
+      "Bash(docker ps:*)",
+      "Bash(docker inspect:*)",
+      "Bash(docker logs:*)",
+      "Bash(git add:*)",
+      "Bash(git format-patch:*)"
+    ],
+    "ask": [
+      "Edit(**/.github/workflows/**)",
+      "Edit(**/.gitlab-ci.yml)",
+      "Edit(**/ansible.cfg)",
+      "Edit(**/.ansible-lint)"
+    ]
+  }
+}
