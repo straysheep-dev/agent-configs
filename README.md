@@ -6,14 +6,14 @@ Harness-agnostic policy and bootstrap files for running coding agents against my
 
 ## Threat Model
 
-Assume the harness's in-process controls can fail. Permission allow/deny lists, sandbox flags, seccomp/apparmor profiles; these are convenience guardrails maintained by fast-moving tooling, not an isolation boundary. They get bypassed by config bugs, race conditions, kernel/apparmor interaction issues, or scope creep the operator didn't notice.
+Assume the harness's in-process controls can fail. Permission allow/deny lists, sandbox flags, seccomp/apparmor profiles; these are convenience guardrails maintained by fast-moving tooling, not an isolation boundary. They get bypassed by config bugs, race conditions, kernel/apparmor interaction issues, or scope creep the operator didn't notice. None of this needs an attacker; an agent's honest mistake with a destructive command or a bad playbook is enough, which is why a VM is the minimum boundary.
 
 The actual boundary is the instance where the harness lives, in many cases a VM. Packer-built, monitored, disposable image the agent runs inside of. If the harness's controls hold, that's a bonus. If they don't, the blast radius stops at the VM's network and filesystem. This repo's job is to configure the harness as an additional layer for defense in depth.
 
 This also covers agent authentication. Assume your agent's authentication token can be stolen. Monitor and rotate; additionally the type of authentication that exists within the harness environment should also be limited (e.g. no browser sessions to your Claude web account).
 
 > [!WARNING]
-> `WebFetch(domain:...)` allow rules are merged into the sandbox's network allowlist, so granting WebFetch access to a host also opens the Bash sandbox to it — see [anthropics/claude-code#31296](https://github.com/anthropics/claude-code/issues/31296) (closed as not planned; this is intended, documented behavior, not a bug).
+> `WebFetch(domain:...)` allow rules are merged into the sandbox's network allowlist, so granting WebFetch access to a host also opens the Bash sandbox to it. See [anthropics/claude-code#31296](https://github.com/anthropics/claude-code/issues/31296) (closed as not planned; this is intended, documented behavior, not a bug).
 
 ## What's Here
 
@@ -22,7 +22,7 @@ This also covers agent authentication. Assume your agent's authentication token 
 | `global-AGENTS.md` | Global policy for a trusted codebase, placed at `~/src/` |
 | `untrusted-AGENTS.md` | Policy for reviewing untrusted codebases |
 | `*-SESSION.md` / `*-TODO.md` | Placeholder handoff files; self-documenting, agent-maintained |
-| `claude-settings.json` | Claude Code managed settings (sandbox required; `bootstrap.sh` applies the Ubuntu 24.04+ AppArmor/bwrap fix first) |
+| `claude-settings/` | Claude Code managed settings: shared base + one overlay per mode ([details](#managed-settings)) |
 | `monitor.sh` | Operator's out-of-band egress check for the harness VM |
 | `canary-test/` | Verifies whether the configured boundary actually holds |
 | `outbox/` | Workflow handoff as format-patch series or scripting, for when the harness isn't available |
@@ -44,7 +44,24 @@ bash ./bootstrap.sh [--trusted|--untrusted]
 
 Defaults: `--trusted`.
 
-`bootstrap.sh` installs `claude-settings.json` as `/etc/claude-code/managed-settings.json`, requiring the sandbox (`failIfUnavailable`). Before that, it checks `kernel.apparmor_restrict_unprivileged_userns` and, if AppArmor is blocking bubblewrap from creating user namespaces (the default on Ubuntu 24.04+), installs the allow profile from the [Claude Code sandboxing docs](https://code.claude.com/docs/en/sandboxing#ubuntu-24-04-and-later-allow-bubblewrap-to-create-user-namespaces) and reloads AppArmor.
+`bootstrap.sh` installs the [managed settings](#managed-settings), requiring the sandbox (`failIfUnavailable`), and re-syncs them on every run: a live file that differs from the repo is replaced (diff printed, old copy kept as `*.prev`). Before that, it checks `kernel.apparmor_restrict_unprivileged_userns` and, if AppArmor is blocking bubblewrap from creating user namespaces (the default on Ubuntu 24.04+), installs the allow profile from the [Claude Code sandboxing docs](https://code.claude.com/docs/en/sandboxing#ubuntu-24-04-and-later-allow-bubblewrap-to-create-user-namespaces) and reloads AppArmor.
+
+## Claude Settings
+
+Claude Code merges `/etc/claude-code/managed-settings.json`, then `managed-settings.d/*.json` alphabetically (lists combine, objects merge, later scalars win). `claude-settings/` mirrors that layout:
+
+| Installed at | Contents | Mode |
+|--------------|----------|------|
+| `managed-settings.json` | Shared: MCP/hook/plugin/skill lockdown, sandbox required, network allowlist, credential masks, intent denies | both |
+| `managed-settings.d/10-trusted.json` | IaC work on your own repos: sandboxed Bash auto-approved, `molecule`/`packer`/`docker` run outside the sandbox, Unix sockets allowed | `--trusted` |
+| `managed-settings.d/10-untrusted.json` | Review of code you didn't write: managed-only permission rules, pinned env, Bash prompts by default, denies on shell/wrapper execution, installers, build tools, extra network/privilege tools and auto-executing files (`.vscode`, etc.); only analysis tools allowed, `gdb`/`capa`/`cutter`, interpreters and archive extraction ask | `--untrusted` |
+
+- Lists only grow and a deny beats an allow, so the base holds only what is true in both modes. `bootstrap.sh` refuses to mix overlays: one profile per VM.
+- `allowUnsandboxedCommands: false` and `allowManagedDomainsOnly: true` make the sandbox admin-required: a repo's `.claude/settings.json` can't add `excludedCommands` or `allowAllUnixSockets`, so those live in the overlay.
+- `excludedCommands` run with no sandbox (no filesystem limits, no network proxy). Trusted mode excludes `molecule`, `packer` and `docker` (effectively root), so for those the controls are diff review, the EDR and the VM; alert on writes to `/etc/claude-code/`.
+- Unverified on Linux: `sandbox.filesystem` patterns with a wildcard before the last path segment (e.g. `//**/.git/**`); the docs say `denyWrite` only honors a trailing `/**`. Treat as intent until [canary-test/](./canary-test/) shows otherwise.
+
+Edit the repo copies, re-run `bootstrap.sh`, restart running sessions.
 
 ## Related Repos
 
