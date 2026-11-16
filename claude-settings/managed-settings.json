@@ -13,12 +13,7 @@
   ],
   "disableCommandPluginSources": true,
   "disableSideloadFlags": true,
-  "strictPluginOnlyCustomization": {
-    "agents": true,
-    "hooks": true,
-    "mcp": true,
-    "skills": true
-  },
+  "strictPluginOnlyCustomization": true,
 
   "enableAllProjectMcpServers": false,
   "enabledMcpjsonServers": [],
