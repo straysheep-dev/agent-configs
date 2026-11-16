@@ -17,6 +17,8 @@
 # - 2026.09.13: Load bwrap profile via apparmor_parser -r
 # - 2026.10.25: Disable Ubuntu's packaged bwrap-userns-restrict profile so it
 #               stops replacing ours at boot.
+# - 2026.11.15: Managed settings are now a shared base + a per-mode overlay in
+#               managed-settings.d/, and are re-synced when they differ from the repo.
 # - 2026.11.15: Install Claude Code from the signed Anthropic apt/dnf repo,
 #               fingerprint-checked.
 
@@ -142,24 +144,61 @@ EOF
     printf "[*] Installed %s, loaded into the kernel via apparmor_parser (bwrap can now create user namespaces)\n" "${BWRAP_PROFILE}"
 }
 
-install_claude_settings() {
-    local src="${REPO_DIR}/claude-settings.json"
+# Install one managed settings file. Validates the JSON first, then converges the
+# live file on the repo copy: if they differ, print the diff (live -> repo) and keep
+# the previous file as <name>.prev (not *.json, so Claude Code ignores it).
+install_managed_file() {
+    local src="${1}" dst="${2}"
 
     if [[ ! -f "${src}" ]]; then
-        printf "[!] %s not found, skipping managed-settings install\n" "${src}" >&2
+        printf "[!] %s not found, skipping\n" "${src}" >&2
         failed=1
         return
     fi
 
-    if [[ -e "${MANAGED_PATH}" ]]; then
-        printf "[*] %s exists, skipping\n" "${MANAGED_PATH}"
+    if ! python3 -m json.tool "${src}" >/dev/null; then
+        printf "[!] %s is not valid JSON, not installing\n" "${src}" >&2
+        failed=1
         return
     fi
 
-    sudo mkdir -p "${MANAGED_DIR}"
-    sudo install -o root -g root -m 0644 "${src}" "${MANAGED_PATH}"
-    printf "[*] Installed claude-settings.json -> %s (GLOBALLY MANAGED, root-owned; edit it in the repo)\n" \
-        "${MANAGED_PATH}"
+    if [[ -e "${dst}" ]]; then
+        if sudo cmp -s "${src}" "${dst}"; then
+            printf "[*] %s up to date\n" "${dst}"
+            return
+        fi
+        printf "[!] %s differs from the repo copy, replacing it (diff: live -> repo)\n" "${dst}"
+        sudo diff -u "${dst}" "${src}" || true
+        sudo cp -p "${dst}" "${dst}.prev"
+    fi
+
+    sudo install -o root -g root -m 0644 "${src}" "${dst}"
+    printf "[*] Installed %s -> %s (GLOBALLY MANAGED, root-owned; edit it in the repo)\n" "${src##*/}" "${dst}"
+}
+
+# Settings layout: a base file shared by every VM, plus one small mode overlay
+# dropped into managed-settings.d/. Claude Code merges the base first, then the
+# drop-ins alphabetically (lists combine, nested objects merge, later scalars win).
+# Lists only grow, so anything an overlay must be free to allow stays out of the base.
+install_claude_settings() {
+    local settings_src="${REPO_DIR}/claude-settings"
+    local dropin_dir="${MANAGED_DIR}/managed-settings.d"
+    local other="untrusted"
+    [[ "${mode}" == "untrusted" ]] && other="trusted"
+
+    # A VM carries one profile. Both overlays together would merge into the
+    # relaxed profile plus the restrictive denies, which is neither.
+    if [[ -e "${dropin_dir}/10-${other}.json" ]]; then
+        printf "[!] %s/10-%s.json is present: a VM must not carry both profiles. Remove it or rebuild the VM.\n" \
+            "${dropin_dir}" "${other}" >&2
+        failed=1
+        return
+    fi
+
+    sudo mkdir -p "${dropin_dir}"
+    install_managed_file "${settings_src}/managed-settings.json" "${MANAGED_PATH}"
+    install_managed_file "${settings_src}/managed-settings.d/10-${mode}.json" "${dropin_dir}/10-${mode}.json"
+    printf "[*] Restart any running Claude Code sessions to pick up the managed settings\n"
 }
 
 # Source: https://code.claude.com/docs/en/setup (apt / dnf sections)

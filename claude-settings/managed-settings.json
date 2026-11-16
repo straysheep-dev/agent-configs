@@ -5,7 +5,6 @@
   "effortLevel": "high",
   "cleanupPeriodDays": 7,
 
-  "allowManagedPermissionRulesOnly": true,
   "allowManagedHooksOnly": true,
   "allowManagedMcpServersOnly": true,
   "allowAllClaudeAiMcps": false,
@@ -26,7 +25,7 @@
   "allowedMcpServers": [],
   "disableSkillShellExecution": true,
   "disableBundledSkills": false,
-  "crossSessionInbound": "reject",
+  "crossSessionInbound": "refuse",
   "isolatePeerMachines": true,
   "respectGitignore": true,
   "allowedHttpHookUrls": [],
@@ -35,21 +34,15 @@
 
   "env": {
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-    "GIT_CONFIG_NOSYSTEM": "1",
-    "GIT_CONFIG_GLOBAL": "/etc/claude-code/pinned/gitconfig",
     "GIT_TERMINAL_PROMPT": "0",
-    "GIT_ALLOW_PROTOCOL": "https",
-    "ANSIBLE_CONFIG": "/etc/claude-code/pinned/ansible.cfg",
     "PYTHONNOUSERSITE": "1",
-    "PIP_REQUIRE_VIRTUALENV": "1",
-    "PATH": "/usr/local/bin:/usr/bin:/bin"
+    "PIP_REQUIRE_VIRTUALENV": "1"
   },
 
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
-    "autoAllowBashIfSandboxed": false,
     "enableWeakerNestedSandbox": false,
     "enableWeakerNetworkIsolation": false,
     "excludedCommands": [],
@@ -88,7 +81,6 @@
         "//**/.kube/**",
         "//**/.config/sops/**",
         "//**/.config/gcloud/**",
-        "//**/.ansible/**",
         "//**/.env*"
       ],
       "denyWrite": [
@@ -99,18 +91,12 @@
         "//**/.kube/**",
         "//**/.config/sops/**",
         "//**/.config/gcloud/**",
-        "//**/.ansible/**",
         "//**/.env*",
 
-        "//**/.git/**",
-        "//**/.github/workflows/**",
-        "//**/.gitlab-ci.yml",
         "//**/.gitconfig",
         "//**/.claude/**",
         "//**/.claude.json",
         "//**/.mcp.json",
-        "//**/ansible.cfg",
-        "//**/.ansible-lint",
 
         "//**/.profile",
         "//**/.bashrc",
@@ -120,7 +106,6 @@
         "//**/.zprofile",
 
         "//**/.local/bin/**",
-        "//**/bin/**",
         "//**/.local/lib/**",
         "//**/.config/systemd/user/**",
         "//**/.config/autostart/**",
@@ -148,23 +133,11 @@
       "Read(//**/.kube/**)",
       "Read(//**/.config/sops/**)",
       "Read(//**/.config/gcloud/**)",
-      "Read(//**/.ansible/**)",
       "Read(//**/.env*)",
 
-      "Write(**/.git/**)",
       "Edit(**/.git/**)",
-      "Write(**/.github/workflows/**)",
-      "Edit(**/.github/workflows/**)",
-      "Write(**/.gitlab-ci.yml)",
-      "Edit(**/.gitlab-ci.yml)",
-      "Write(//**/.claude/**)",
       "Edit(//**/.claude/**)",
-      "Write(**/.mcp.json)",
       "Edit(**/.mcp.json)",
-      "Write(**/ansible.cfg)",
-      "Edit(**/ansible.cfg)",
-      "Write(**/.ansible-lint)",
-      "Edit(**/.ansible-lint)",
 
       "Bash(curl:*)",
       "Bash(wget:*)",
@@ -178,8 +151,6 @@
       "Bash(az:*)",
       "Bash(gcloud:*)",
       "Bash(kubectl:*)",
-      "Bash(docker:*)",
-      "Bash(podman:*)",
       "Bash(su:*)",
       "Bash(sudo:*)",
       "Bash(sudo-rs:*)",
@@ -203,23 +174,12 @@
       "WebFetch(domain:docs.ansible.com)",
       "WebFetch(domain:developer.hashicorp.com)",
 
-      "Bash(ansible-lint:*)",
-      "Bash(yamllint:*)",
-      "Bash(shellcheck:*)",
-      "Bash(packer fmt:*)",
-      "Bash(packer validate:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(git add:*)",
-      "Bash(git format-patch:*)"
+      "Bash(git show:*)"
     ],
     "ask": [
-      "Bash(molecule test:*)",
-      "Bash(molecule converge:*)",
-      "Bash(molecule verify:*)",
-      "Bash(molecule destroy:*)",
       "Bash(git commit:*)",
       "Bash(git checkout:*)",
       "Bash(git reset:*)",
