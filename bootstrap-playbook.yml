@@ -2,3 +2,8 @@
 ---
 
 # TODO: Ansible playbook file or role to mirror bootstrap.sh
+# Install Zeek or Suricata
+# Install Tailscale
+# Install Wazuh agent
+# Install Claude
+# Deploy config files
