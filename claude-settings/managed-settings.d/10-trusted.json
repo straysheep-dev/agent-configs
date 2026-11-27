@@ -5,9 +5,9 @@
     "autoAllowBashIfSandboxed": true,
     "excludedCommands": [
       "molecule *",
-      "*/.venv/*/bin/molecule *",
-      "source */.venv/*/bin/activate",
-      ". */.venv/*/bin/activate",
+      "*/.venvs/*/bin/molecule *",
+      "source */.venvs/*/bin/activate",
+      ". */.venvs/*/bin/activate",
       "packer *",
       "docker *"
     ],
@@ -15,7 +15,7 @@
       "allowAllUnixSockets": true
     },
     "filesystem": {
-      "allowWrite": ["~/.ansible", "~/.cache"]
+      "allowWrite": ["~/.ansible", "~/.ansible_async", "~/.cache"]
     }
   },
 
@@ -30,9 +30,9 @@
       "Bash(shellcheck:*)",
       "Bash(packer:*)",
       "Bash(molecule:*)",
-      "Bash(*/.venv/*/bin/molecule:*)",
-      "Bash(source */.venv/*/bin/activate)",
-      "Bash(. */.venv/*/bin/activate)",
+      "Bash(*/.venvs/*/bin/molecule:*)",
+      "Bash(source */.venvs/*/bin/activate)",
+      "Bash(. */.venvs/*/bin/activate)",
       "Bash(docker build:*)",
       "Bash(docker images:*)",
       "Bash(docker ps:*)",
