@@ -68,6 +68,16 @@ check_router() {
     done < <(grep -oE 'agent-configs/policy/[a-z-]+\.md' "${root}/${STUB}" | sort -u)
 }
 
+# Every repo path the stub names in backticks (utilities/, policy/, templates/) must exist, scripts included.
+check_refs() {
+    local ref
+    # grep -o pulls out each `path`; the character class skips placeholders like `policy/<domain>.md`.
+    # shellcheck disable=SC2016  # the backticks are literal Markdown to match, not command substitution
+    while IFS= read -r ref; do
+        [[ -e "${root}/${ref}" ]] || fail "stub reference missing: ${ref}"
+    done < <(grep -oE '`(utilities|policy|templates)/[A-Za-z0-9._-]+`' "${root}/${STUB}" | tr -d '`' | sort -u)
+}
+
 # Every file listed under a file's "## Patterns" heading must exist.
 check_patterns() {
     local file="$1" ref
@@ -95,6 +105,7 @@ check_domain() {
 run_check check_size "${SIZE_TARGETS[@]}"
 run_check check_domain "${DOMAIN_TARGETS[@]}"
 check_router
+check_refs
 
 if (( status == 0 )); then
     printf '[*] policy checks passed (%s)\n' "${SIZE_TARGETS[*]}"
