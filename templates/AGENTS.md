@@ -9,16 +9,16 @@ Per-repo policy files hold **deltas only**. Everything here is public: never com
 
 ```
 ~/src/
-\u251c\u2500\u2500 CLAUDE.md               # This file, deployed from agent-configs
-\u251c\u2500\u2500 SESSION.md              # Handoff notes, one dated block per agent
-\u251c\u2500\u2500 TODO.md                 # Open items and build-time debt
-\u251c\u2500\u2500 outbox/                 # Format-patch series + apply scripts
-\u251c\u2500\u2500 agent-configs/          # This file, policy/, claude-settings/
-\u251c\u2500\u2500 packer-configs/         # Packer templates (ansible-configs is a submodule)
-\u251c\u2500\u2500 ansible-configs/        # Ansible mono repo: inline roles, role submodules, examples
-\u251c\u2500\u2500 ansible-role-*/         # Standalone role repos (molecule/default/docker-configs submodule)
-\u251c\u2500\u2500 ansible-role-template/  # Canonical layout for new roles
-\u2514\u2500\u2500 docker-configs/         # Molecule container Dockerfiles, one directory per distro as a submodule
+|-- CLAUDE.md               # This file, deployed from agent-configs
+|-- SESSION.md              # Handoff notes, one dated block per agent
+|-- TODO.md                 # Open items and build-time debt
+|-- outbox/                 # Format-patch series + apply scripts
+|-- agent-configs/          # This file, policy/, claude-settings/
+|-- packer-configs/         # Packer templates (ansible-configs is a submodule)
+|-- ansible-configs/        # Ansible mono repo: inline roles, role submodules, examples
+|-- ansible-role-*/         # Standalone role repos (molecule/default/docker-configs submodule)
+|-- ansible-role-template/  # Canonical layout for new roles
+`-- docker-configs/         # Molecule container Dockerfiles, one directory per distro as a submodule
 ```
 
 Edit the standalone repo of a component, never a submodule path inside a parent; give the operator the necessary submodule sync commands.
@@ -74,4 +74,4 @@ Write as the operator does: modular, succinct, easy to read later.
 
 Safety invariant: here. Domain procedure: `policy/<domain>.md`. Environment fact: `policy/environment.md`. Open item: `TODO.md`. One-off: `SESSION.md`.
 
-Every rule needs a trigger and a check. Keep text to the fewest words that preserve the meaning. `policy/check-policy.sh` enforces size, structure and references.
+Every rule needs a trigger and a check. Keep text to the fewest words that preserve the meaning. `utilities/lint-policies.sh` enforces size, structure and references.
