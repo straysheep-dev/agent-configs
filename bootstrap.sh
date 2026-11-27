@@ -21,6 +21,7 @@
 #               managed-settings.d/, and are re-synced when they differ from the repo.
 # - 2026.11.15: Install Claude Code from the signed Anthropic apt/dnf repo,
 #               fingerprint-checked.
+# - 2026.11.27: Add support for new repo structure, replacing files.
 
 set -euo pipefail
 
@@ -54,11 +55,12 @@ while [[ $# -gt 0 ]]; do
 done
 readonly mode
 
-prefix="global"
-[[ "${mode}" == "untrusted" ]] && prefix="untrusted"
+# Trusted files are unprefixed; untrusted keeps its own set until it becomes a policy domain.
+prefix=""
+[[ "${mode}" == "untrusted" ]] && prefix="untrusted-"
 readonly prefix
 
-readonly POLICY_SRC="${prefix}-AGENTS.md"
+readonly POLICY_SRC="templates/${prefix}AGENTS.md"
 
 # SESSION.md / TODO.md keep their names on every harness. Kept in both profiles.
 readonly -a STATE_FILES=("SESSION.md" "TODO.md")
@@ -78,9 +80,10 @@ fi
 
 printf "[*] Bootstrapping: mode=%s\n" "${mode}"
 
-# Copy a repo file to ~/src/<dst>, not symlink.
+# Copy a repo file to ~/src/<dst>, not symlink. An existing file is kept (state files hold live notes),
+# unless the third argument is "sync": then a differing copy is replaced, showing the diff.
 place_file() {
-    local src="${1}" dst="${2}"
+    local src="${1}" dst="${2}" on_exists="${3:-keep}"
     local src_path="${REPO_DIR}/${src}"
     local dst_path="${SRC_DIR}/${dst}"
 
@@ -91,17 +94,25 @@ place_file() {
     fi
 
     if [[ -e "${dst_path}" ]]; then
-        printf "[*] %s exists, skipping\n" "${dst_path}"
-        return
+        if [[ "${on_exists}" != "sync" ]]; then
+            printf "[*] %s exists, skipping\n" "${dst_path}"
+            return
+        fi
+        if cmp -s "${src_path}" "${dst_path}"; then
+            printf "[*] %s is up to date\n" "${dst_path}"
+            return
+        fi
+        printf "[!] %s differs from the repo copy, replacing it (diff: live -> repo)\n" "${dst_path}"
+        diff -u "${dst_path}" "${src_path}" || true
     fi
 
     install -m 0644 "${src_path}" "${dst_path}"
     printf "[*] Copied %s -> %s\n" "${src}" "${dst_path}"
 }
 
-place_file "${POLICY_SRC}" "CLAUDE.md"
+place_file "${POLICY_SRC}" "CLAUDE.md" sync
 for state_file in "${STATE_FILES[@]}"; do
-    place_file "${prefix}-${state_file}" "${state_file}"
+    place_file "templates/${prefix}${state_file}" "${state_file}"
 done
 
 mkdir -p "${SRC_DIR}/outbox"
