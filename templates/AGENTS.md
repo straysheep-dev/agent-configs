@@ -3,7 +3,9 @@
 <!-- VERSION=0.7 -->
 <!-- Policy, not state: state is TODO.md, notes are SESSION.md, domain details are in agent-configs/policy/*.md. -->
 
-Governs agent behavior across `~/src`, deployed under the name each harness expects (`CLAUDE.md`, `AGENTS.md`). Per-repo policy files hold **deltas only**. Everything here is public: never commit secrets.
+Governs agent behavior across `~/src`, deployed under the name each harness expects (`CLAUDE.md`, `AGENTS.md`).
+
+Per-repo policy files hold **deltas only**. Everything here is public: never commit secrets.
 
 ```
 ~/src/
