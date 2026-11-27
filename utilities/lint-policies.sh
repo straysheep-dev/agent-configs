@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: MIT
 # Checks policy size, structure and references.
 
+# shellcheck disable=SC2329  # the check_* functions are called by name through run_check
 set -o pipefail
 
-# Size budget for every policy file, the stub included.
+# Size budget for every file in SIZE_TARGETS.
 readonly MAX_LINES=80
 readonly MAX_COLS=175  # Ratchet down toward 160, the repo's yamllint line-length.
 # Rules for every domain file: add a heading here to require it everywhere.
@@ -12,15 +13,38 @@ readonly REQUIRED_HEADINGS=('## Scope' '## Rules' '## Gates')
 # Holds environment facts, not policy, so it skips REQUIRED_HEADINGS.
 readonly FACTS_FILE="environment.md"
 
+# What each check covers, as globs relative to the repo root. Add a glob to widen the scope.
+readonly STUB="templates/AGENTS.md"
+readonly SIZE_TARGETS=("${STUB}" "policy/*.md")
+readonly DOMAIN_TARGETS=("policy/*.md")  # Also checked for required headings and patterns.
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # Determines where this script lives.
 root="$(dirname "${here}")"                           # Obtains the root of the project directory.
 src="$(dirname "${root}")"                            # ~/src, which router and pattern paths are relative to.
-stub="${root}/global-AGENTS.md"                       # Points to the stub MD file.
 status=0
 
 fail() {
     printf '[!] %s\n' "$1" >&2
     status=1
+}
+
+# Prints each file under the repo root that matches a glob given relative to it.
+expand() {
+    find "${root}" -type f -path "${root}/$1" | sort
+}
+
+# Runs a check function on every file matching the given globs; a glob matching nothing is a failure.
+run_check() {
+    local check="$1" glob file matched
+    shift
+    for glob in "$@"; do
+        matched=0
+        while IFS= read -r file; do
+            matched=1
+            "${check}" "${file}"
+        done < <(expand "${glob}")
+        (( matched )) || fail "no files match: ${glob}"
+    done
 }
 
 # Every policy file stays within the line and column budgets.
@@ -41,7 +65,7 @@ check_router() {
     # grep -o prints each match on its own line; sort -u drops repeats.
     while IFS= read -r target; do
         [[ -f "${src}/${target}" ]] || fail "router target missing: ${target}"
-    done < <(grep -oE 'agent-configs/policy/[a-z-]+\.md' "${stub}" | sort -u)
+    done < <(grep -oE 'agent-configs/policy/[a-z-]+\.md' "${root}/${STUB}" | sort -u)
 }
 
 # Every file listed under a file's "## Patterns" heading must exist.
@@ -62,20 +86,18 @@ check_headings() {
     done
 }
 
+check_domain() {
+    check_patterns "$1"
+    [[ "$(basename "$1")" == "${FACTS_FILE}" ]] || check_headings "$1"  # Skips fact files like environment.md
+}
+
 # Begin the "main" functionality of this script.
-check_size "${stub}"
+run_check check_size "${SIZE_TARGETS[@]}"
+run_check check_domain "${DOMAIN_TARGETS[@]}"
 check_router
 
-count=0
-for file in "${here}"/*.md; do
-    count=$((count + 1))
-    check_size "${file}"
-    check_patterns "${file}"
-    [[ "$(basename "${file}")" == "${FACTS_FILE}" ]] || check_headings "${file}"  # Skips fact files like environment.md
-done
-
 if (( status == 0 )); then
-    printf '[*] policy checks passed (stub + %s domain files)\n' "${count}"
+    printf '[*] policy checks passed (%s)\n' "${SIZE_TARGETS[*]}"
 else
     printf '[!] policy checks failed\n' >&2
 fi
