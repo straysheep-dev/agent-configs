@@ -8,7 +8,9 @@ Harness-agnostic policy and bootstrap files for running coding agents against my
 
 Assume the harness's in-process controls can fail. Permission allow/deny lists, sandbox flags, seccomp/apparmor profiles; these are convenience guardrails maintained by fast-moving tooling, not an isolation boundary. They get bypassed by config bugs, race conditions, kernel/apparmor interaction issues, or scope creep the operator didn't notice. None of this needs an attacker; an agent's honest mistake with a destructive command or a bad playbook is enough, which is why a VM is the minimum boundary.
 
-The actual boundary is the instance where the harness lives, in many cases a VM. Packer-built, monitored, disposable image the agent runs inside of. If the harness's controls hold, that's a bonus. If they don't, the blast radius stops at the VM's network and filesystem. This repo's job is to configure the harness as an additional layer for defense in depth.
+**This is intended for isolated VM use only, and the VM is the real boundary:** a Packer-built, monitored, disposable image with no real credentials or access to real assets. If the harness's controls hold, that's a bonus. If they don't, the blast radius stops at the VM's network and filesystem. This repo's job is to configure the harness as an additional layer for defense in depth.
+
+**Within the harness, the sandbox's network egress policy is the first line of defense** (verified by [canary-test/](./canary-test/); `excludedCommands` run outside it). Still assume the agent can root the VM and undo any in-VM control, so enforce egress at the host or hypervisor and keep monitoring (EDR, Zeek/Suricata) out of the agent's reach.
 
 This also covers agent authentication. Assume your agent's authentication token can be stolen. Monitor and rotate; additionally the type of authentication that exists within the harness environment should also be limited (e.g. no browser sessions to your Claude web account).
 
@@ -52,9 +54,9 @@ Claude Code merges `/etc/claude-code/managed-settings.json`, then `managed-setti
 
 | Installed at | Contents | Mode |
 |--------------|----------|------|
-| `managed-settings.json` | Shared: MCP/hook/plugin/skill lockdown, sandbox required, network allowlist, credential masks, intent denies | both |
-| `managed-settings.d/10-trusted.json` | IaC work on your own repos: sandboxed Bash auto-approved, `molecule`/`packer`/`docker` run outside the sandbox, Unix sockets allowed | `--trusted` |
-| `managed-settings.d/10-untrusted.json` | Review of code you didn't write: managed-only permission rules, pinned env, Bash prompts by default, denies on shell/wrapper execution, installers, build tools, extra network/privilege tools and auto-executing files (`.vscode`, etc.); only analysis tools allowed, `gdb`/`capa`/`cutter`, interpreters and archive extraction ask | `--untrusted` |
+| `managed-settings.json` | Shared: MCP/hook/plugin/skill lockdown, sandbox required, network allowlist, credential masks, denies on credential paths, agent/git config and anything that writes back to a remote | both |
+| `managed-settings.d/10-trusted.json` | IaC work on a disposable VM with no real credentials, so `gh`, `sudo`, `curl` etc. are not denied: sandboxed Bash auto-approved, `molecule`/`packer`/`docker` run outside the sandbox, Unix sockets allowed | `--trusted` |
+| `managed-settings.d/10-untrusted.json` | Review of code you didn't write: managed-only permission rules, pinned env, Bash prompts by default, denies on shell/wrapper execution, installers, build tools, network, cloud CLI, privilege and persistence tools (`curl`, `gh`, `sudo`, `systemctl`, ...) and auto-executing files (`.vscode`, etc.); only analysis tools allowed, `gdb`/`capa`/`cutter`, interpreters and archive extraction ask | `--untrusted` |
 
 - Lists only grow and a deny beats an allow, so the base holds only what is true in both modes. `bootstrap.sh` refuses to mix overlays: one profile per VM.
 - `allowUnsandboxedCommands: false` and `allowManagedDomainsOnly: true` make the sandbox admin-required: a repo's `.claude/settings.json` can't add `excludedCommands` or `allowAllUnixSockets`, so those live in the overlay.

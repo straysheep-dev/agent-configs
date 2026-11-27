@@ -56,6 +56,12 @@
       "Bash(snap:*)",
       "Bash(flatpak:*)",
 
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(socat:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(rsync:*)",
       "Bash(telnet:*)",
       "Bash(ftp:*)",
       "Bash(sftp:*)",
@@ -67,6 +73,20 @@
       "Bash(host:*)",
       "Bash(ping:*)",
       "Bash(traceroute:*)",
+
+      "Bash(gh:*)",
+      "Bash(aws:*)",
+      "Bash(az:*)",
+      "Bash(gcloud:*)",
+      "Bash(kubectl:*)",
+
+      "Bash(su:*)",
+      "Bash(sudo:*)",
+      "Bash(sudo-rs:*)",
+      "Bash(doas:*)",
+      "Bash(crontab:*)",
+      "Bash(at:*)",
+      "Bash(systemctl:*)",
 
       "Bash(chmod:*)",
       "Bash(chown:*)",
