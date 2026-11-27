@@ -21,11 +21,11 @@ This also covers agent authentication. Assume your agent's authentication token 
 
 | File / Directory | Purpose |
 |-----------------|---------|
-| `global-AGENTS.md` | Global policy for a trusted codebase, placed at `~/src/` |
-| `untrusted-AGENTS.md` | Policy for reviewing untrusted codebases |
-| `*-SESSION.md` / `*-TODO.md` | Placeholder handoff files; self-documenting, agent-maintained |
+| `templates/` | Files `bootstrap.sh` places in `~/src/`: `AGENTS.md` (policy stub, deployed as `CLAUDE.md`), `SESSION.md`, `TODO.md`, and `untrusted-*` equivalents |
+| `policy/` | Domain policy the stub's router points to (`ansible.md`, `integrity.md`, ...) |
+| `utilities/` | Operator scripts: `monitor.sh` (out-of-band egress check for the harness VM), `lint-policies.sh`, `claude-resume.sh` |
+| `CLAUDE.md` | Deltas for working in this repo |
 | `claude-settings/` | Claude Code managed settings: shared base + one overlay per mode ([details](#managed-settings)) |
-| `monitor.sh` | Operator's out-of-band egress check for the harness VM |
 | `canary-test/` | Verifies whether the configured boundary actually holds |
 | `outbox/` | Workflow handoff as format-patch series or scripting, for when the harness isn't available |
 
