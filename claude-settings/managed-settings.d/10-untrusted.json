@@ -21,6 +21,7 @@
   },
 
   "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
     "deny": [
       "Bash(bash:*)",
       "Bash(sh:*)",

@@ -28,7 +28,6 @@
   "skipDangerousModePermissionPrompt": false,
 
   "env": {
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "GIT_TERMINAL_PROMPT": "0",
     "PYTHONNOUSERSITE": "1",
     "PIP_REQUIRE_VIRTUALENV": "1"
@@ -118,7 +117,7 @@
   "permissions": {
     "defaultMode": "default",
     "disableBypassPermissionsMode": "disable",
-    "blockReadsOutsideWorkingDirectories": true,
+    "blockReadsOutsideWorkingDirectories": false,
     "additionalDirectories": [],
     "deny": [
       "Read(//**/.ssh/**)",
